@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartExam Pro - Enterprise v26.0</title>
+    <style>
+        :root { --primary: #1a73e8; --secondary: #34a853; --dark: #202124; --light: #f8f9fa; --danger: #d93025; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--light); margin: 0; }
+        .container { max-width: 1200px; margin: auto; padding: 15px; }
+        nav { background: var(--primary); padding: 12px; color: white; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 1000; }
+        .card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); margin-top: 15px; display: none; }
+        .active { display: block !important; }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 9999; display: none; align-items: center; justify-content: center; }
+        .login-box { background: white; padding: 25px; border-radius: 12px; width: 320px; text-align: center; }
+        .admin-grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; }
+        @media (max-width: 800px) { .admin-grid { grid-template-columns: 1fr; } }
+        .panel { background: #fff; padding: 15px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 15px; }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
+        .btn { padding: 12px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--secondary); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .report-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .report-table th, .report-table td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        .report-table tr:nth-child(even){background-color: #f9f9f9;}
+    </style>
+</head>
+<body>
+
+<div id="secretAdminLogin" class="overlay">
+    <div class="login-box">
+        <h2>🔒 এডমিন মাস্টার লগইন</h2>
+        <input type="password" id="masterKey" placeholder="পাসওয়ার্ড (admin786)">
+        <button class="btn btn-primary" style="width:100%" onclick="checkMasterKey()">প্রবেশ</button>
+    </div>
+</div>
+
+<nav>
+    <div style="font-size: 18px; font-weight: bold;">🎓 SmartExam Pro v26.0</div>
+    <button class="btn" style="background:white; color:var(--primary)" onclick="showSection('home')">হোম</button>
+</nav>
+
+<div class="container">
+    
+    <div id="home" class="card active">
+        <div id="guestUI" style="text-align:center;">
+            <h1>অনলাইন পরীক্ষা পোর্টাল</h1>
+            <p>আপনার অ্যাকাউন্ট না থাকলে রেজিস্ট্রেশন করুন।</p>
+            <button class="btn btn-primary" onclick="showSection('register')">নতুন রেজিস্ট্রেশন</button>
+            <button class="btn btn-success" onclick="showSection('login')">সরাসরি লগইন</button>
+        </div>
+        <div id="studentDashboard" style="display:none;">
+            <h2 id="userNameDisplay"></h2>
+            <div class="panel" style="background: #e7f3ff; border-left: 5px solid var(--primary);">
+                <h3>আপনার ক্লাস: <span id="userClassDisplay"></span></h3>
+                <h4 id="examStatusNotice"></h4>
+                <button class="btn btn-primary" id="startExamBtn" onclick="startExam()">পরীক্ষা শুরু করুন</button>
+            </div>
+            <h4>ফলাফল ইতিহাস:</h4>
+            <div id="historyTable"></div>
+            <button class="btn btn-danger" onclick="logout()" style="margin-top:20px;">লগআউট</button>
+        </div>
+    </div>
+
+    <div id="login" class="card">
+        <h2 style="text-align:center;">ছাত্র লগইন</h2>
+        <label>আপনার শ্রেণী সিলেক্ট করুন:</label>
+        <select id="lc">
+            <option value="৫ম">৫ম</option><option value="৬ষ্ঠ">৬ষ্ঠ</option><option value="৭ম">৭ম</option>
+            <option value="৮ম">৮ম</option><option value="৯ম">৯ম</option><option value="১০ম">১০ম</option>
+        </select>
+        <input id="lr" placeholder="রোল নম্বর">
+        <input id="lp" type="password" placeholder="পাসওয়ার্ড">
+        <button class="btn btn-success" style="width:100%" onclick="handleLogin()">লগইন করুন</button>
+        <p style="text-align:center; cursor:pointer; color:var(--primary)" onclick="showSection('register')">অ্যাকাউন্ট নেই? রেজিস্ট্রেশন করুন</p>
+    </div>
+
+    <div id="register" class="card">
+        <h2 style="text-align:center;">ছাত্র রেজিস্ট্রেশন</h2>
+        <input id="rn" placeholder="পূর্ণ নাম">
+        <input id="rr" placeholder="রোল নম্বর">
+        <label>আপনার শ্রেণী:</label>
+        <select id="rc">
+            <option value="৫ম">৫ম</option><option value="৬ষ্ঠ">৬ষ্ঠ</option><option value="৭ম">৭ম</option>
+            <option value="৮ম">৮ম</option><option value="৯ম">৯ম</option><option value="১০ম">১০ম</option>
+        </select>
+        <input id="rp" type="password" placeholder="পাসওয়ার্ড">
+        <button class="btn btn-primary" style="width:100%" onclick="handleReg()">রেজিস্ট্রেশন সম্পন্ন করুন</button>
+    </div>
+
+    <div id="adminPanel" class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2>🛠️ এডমিন মাস্টার ড্যাশবোর্ড</h2>
+            <button class="btn btn-success" onclick="exportResults()">📥 এক্সেল ফাইল ডাউনলোড (বাংলা ফিক্সড)</button>
+        </div>
+        <hr>
+        <div class="admin-grid">
+            <div class="sidebar">
+                <div class="panel">
+                    <strong>⚙️ পরীক্ষার মান ও সময়</strong>
+                    <label>প্রতি প্রশ্নের মান:</label> <input type="number" id="sPerMark" step="0.5">
+                    <label>পাস মার্ক:</label> <input type="number" id="sPassMark">
+                    <label>সময় (মিনিট):</label> <input type="number" id="sTime">
+                    <button class="btn btn-primary" style="width:100%" onclick="saveSettings()">সেভিংস আপডেট</button>
+                </div>
+
+                <div class="panel">
+                    <strong>➕ প্রশ্ন ম্যানেজমেন্ট</strong>
+                    <select id="qCls" onchange="renderSavedQuestions()">
+                        <option value="৫ম">৫ম</option><option value="৬ষ্ঠ">৬ষ্ঠ</option><option value="৭ম">৭ম</option>
+                        <option value="৮ম">৮ম</option><option value="৯ম">৯ম</option><option value="১০ম">১০ম</option>
+                    </select>
+                    <input type="text" id="qTxt" placeholder="প্রশ্ন...">
+                    <input type="text" id="o1" placeholder="ক"> <input type="text" id="o2" placeholder="খ">
+                    <input type="text" id="o3" placeholder="গ"> <input type="text" id="o4" placeholder="ঘ">
+                    <select id="qAns"><option value="0">ক</option><option value="1">খ</option><option value="2">গ</option><option value="3">ঘ</option></select>
+                    <button class="btn btn-success" style="width:100%" onclick="addQuestion()">💾 সেভ করুন</button>
+                    <hr>
+                    <div id="qSavedList" style="max-height: 200px; overflow-y: auto;"></div>
+                </div>
+            </div>
+
+            <div class="main-content">
+                <div class="panel">
+                    <strong>🚦 কন্ট্রোল সেন্টার</strong><br><br>
+                    <button id="examToggleBtn" class="btn" onclick="toggleExamActive()"></button>
+                    <div id="publishControls" style="display:flex; gap:5px; flex-wrap:wrap; margin-top:10px;"></div>
+                </div>
+                <div class="panel">
+                    <strong>📊 লাইভ রেজাল্ট শিট</strong>
+                    <table class="report-table">
+                        <thead><tr><th>ক্লাস</th><th>রোল</th><th>নাম</th><th>স্কোর</th><th>ফলাফল</th></tr></thead>
+                        <tbody id="adminResTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="exam" class="card">
+        <div id="timer" style="font-size:30px; color:red; text-align:center; font-weight:bold; margin-bottom:15px;"></div>
+        <div id="examBody"></div>
+        <button class="btn btn-primary" style="width:100%; margin-top:20px; font-size:18px;" onclick="submitExam()">পরীক্ষা সাবমিট করুন</button>
+    </div>
+</div>
+
+<script>
+    const CLASSES = ["৫ম", "৬ষ্ঠ", "৭ম", "৮ম", "৯ম", "১০ম"];
+    let db = {
+        q: JSON.parse(localStorage.getItem('v26_q')) || [],
+        r: JSON.parse(localStorage.getItem('v26_r')) || [],
+        u: JSON.parse(localStorage.getItem('v26_u')) || [],
+        s: JSON.parse(localStorage.getItem('v26_s')) || { pass: 10, perMark: 1, time: 20, examActive: false, pubStatus: {} }
+    };
+
+    let currentUser = null, isAdmin = false, tInt;
+
+    function save() { localStorage.setItem('v26_q', JSON.stringify(db.q)); localStorage.setItem('v26_r', JSON.stringify(db.r)); localStorage.setItem('v26_u', JSON.stringify(db.u)); localStorage.setItem('v26_s', JSON.stringify(db.s)); }
+
+    document.addEventListener('keydown', e => { if (e.shiftKey && e.key === 'A') document.getElementById('secretAdminLogin').style.display='flex'; });
+
+    function checkMasterKey() { if(document.getElementById('masterKey').value === "admin786") { isAdmin = true; document.getElementById('secretAdminLogin').style.display='none'; showSection('adminPanel'); } else alert("ভুল!"); }
+
+    function saveSettings() {
+        db.s.perMark = document.getElementById('sPerMark').value;
+        db.s.pass = document.getElementById('sPassMark').value;
+        db.s.time = document.getElementById('sTime').value;
+        save(); alert("সেটিংস সেভ হয়েছে!");
+    }
+
+    function addQuestion() {
+        const txt = document.getElementById('qTxt').value, cls = document.getElementById('qCls').value;
+        const opts = [document.getElementById('o1').value, document.getElementById('o2').value, document.getElementById('o3').value, document.getElementById('o4').value];
+        if(!txt || opts.includes("")) return alert("সব ঘর পূরণ করুন!");
+        db.q.push({ id: Date.now(), cls: cls, txt: txt, opt: opts, ans: opts[document.getElementById('qAns').value] });
+        save(); renderSavedQuestions();
+        document.getElementById('qTxt').value = ""; document.getElementById('o1').value = ""; document.getElementById('o2').value = ""; document.getElementById('o3').value = ""; document.getElementById('o4').value = "";
+    }
+
+    function renderSavedQuestions() {
+        const selCls = document.getElementById('qCls').value;
+        const filtered = db.q.filter(x => x.cls === selCls);
+        document.getElementById('qSavedList').innerHTML = filtered.map((q, i) => `
+            <div class="q-item" style="padding:5px; border-bottom:1px solid #eee; font-size:12px;">
+                <span>${i+1}. ${q.txt.substring(0,25)}..</span>
+                <button class="btn-danger" style="padding:2px 5px; font-size:10px;" onclick="deleteQ(${q.id})">X</button>
+            </div>
+        `).reverse().join('');
+    }
+    function deleteQ(id) { db.q = db.q.filter(x => x.id !== id); save(); renderSavedQuestions(); }
+
+    function showSection(id) {
+        document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'adminPanel') {
+            document.getElementById('sPerMark').value = db.s.perMark;
+            document.getElementById('sPassMark').value = db.s.pass;
+            document.getElementById('sTime').value = db.s.time;
+            renderSavedQuestions(); renderPublishControls(); renderAdminResults(); updateExamUI();
+        }
+        if(id === 'home' && currentUser) renderDashboard();
+    }
+
+    function renderPublishControls() {
+        document.getElementById('publishControls').innerHTML = CLASSES.map(c => `
+            <button class="btn ${db.s.pubStatus[c] ? 'btn-success' : 'btn-danger'}" style="font-size:10px; padding:5px 10px;" onclick="togglePub('${c}')">${c}: ${db.s.pubStatus[c] ? 'ON' : 'OFF'}</button>
+        `).join('');
+    }
+    function togglePub(c) { db.s.pubStatus[c] = !db.s.pubStatus[c]; save(); renderPublishControls(); }
+
+    function toggleExamActive() { db.s.examActive = !db.s.examActive; save(); updateExamUI(); }
+    function updateExamUI() { 
+        const b = document.getElementById('examToggleBtn');
+        b.innerText = db.s.examActive ? "পরীক্ষা পারমিশন: চালু" : "পরীক্ষা পারমিশন: বন্ধ";
+        b.className = db.s.examActive ? "btn btn-success" : "btn btn-danger";
+    }
+
+    function renderDashboard() {
+        document.getElementById('guestUI').style.display = 'none';
+        document.getElementById('studentDashboard').style.display = 'block';
+        document.getElementById('userNameDisplay').innerText = "ছাত্র: " + currentUser.name;
+        document.getElementById('userClassDisplay').innerText = currentUser.class;
+        const isPub = db.s.pubStatus[currentUser.class] || false;
+        const hist = db.r.filter(x => x.roll === currentUser.roll);
+        document.getElementById('historyTable').innerHTML = hist.map(x => `
+            <div class="panel">স্কোর: ${isPub ? x.score : 'অপেক্ষমান'} | ফলাফল: ${isPub ? (parseFloat(x.score) >= parseFloat(db.s.pass) ? '<span style="color:green">পাস</span>' : '<span style="color:red">ফেল</span>') : '---'}</div>
+        `).join('');
+        document.getElementById('startExamBtn').disabled = !db.s.examActive;
+        document.getElementById('examStatusNotice').innerText = db.s.examActive ? "পরীক্ষা চলছে..." : "পরীক্ষা বর্তমানে বন্ধ।";
+    }
+
+    function startExam() {
+        const qList = db.q.filter(x => x.cls === currentUser.class);
+        if(!qList.length) return alert("আপনার ক্লাসের প্রশ্নপত্র পাওয়া যায়নি!");
+        showSection('exam');
+        document.getElementById('examBody').innerHTML = qList.map((q, i) => `
+            <div class="panel"><strong>${i+1}. ${q.txt}</strong>
+            ${q.opt.map(o => `<label style="display:block; margin:8px; cursor:pointer;"><input type="radio" name="q${q.id}" value="${o}"> ${o}</label>`).join('')}
+            </div>
+        `).join('');
+        let t = db.s.time * 60;
+        tInt = setInterval(() => {
+            let m = Math.floor(t/60), s = t%60;
+            document.getElementById('timer').innerText = `${m}:${s<10?'0':''}${s}`;
+            if(--t < 0) { clearInterval(tInt); submitExam(); }
+        }, 1000);
+    }
+
+    function submitExam() {
+        clearInterval(tInt);
+        const qList = db.q.filter(x => x.cls === currentUser.class);
+        let sc = 0;
+        qList.forEach(q => {
+            const sel = document.querySelector(`input[name="q${q.id}"]:checked`);
+            if(sel && sel.value === q.ans) sc += parseFloat(db.s.perMark);
+        });
+        db.r.push({roll:currentUser.roll, name:currentUser.name, cls:currentUser.class, score:sc.toFixed(2)});
+        save(); alert("পরীক্ষা সফলভাবে জমা হয়েছে!"); location.reload();
+    }
+
+    function renderAdminResults() {
+        document.getElementById('adminResTable').innerHTML = db.r.map(x => `
+            <tr><td>${x.cls}</td><td>${x.roll}</td><td>${x.name}</td><td>${x.score}</td><td>${parseFloat(x.score) >= db.s.pass ? 'পাস' : 'ফেল'}</td></tr>
+        `).reverse().join('');
+    }
+
+    // এক্সেল ডাউনলোড ফাংশন (বাংলা ফিক্সড)
+    function exportResults() {
+        let csvContent = "\uFEFF"; // UTF-8 BOM - এটিই এক্সেলকে বলে দেবে যে এটি বাংলা সমর্থন করবে
+        csvContent += "শ্রেণী,রোল নম্বর,ছাত্রের নাম,প্রাপ্ত স্কোর,ফলাফল\n";
+        
+        db.r.forEach(x => {
+            let status = parseFloat(x.score) >= db.s.pass ? "পাস" : "ফেল";
+            csvContent += `${x.cls},${x.roll},${x.name},${x.score},${status}\n`;
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", "Result_Sheet_v26.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    function handleReg() {
+        const n = document.getElementById('rn').value, r = document.getElementById('rr').value, c = document.getElementById('rc').value, p = document.getElementById('rp').value;
+        if(!n || !r || !p) return alert("সব তথ্য দিন!");
+        db.u.push({name:n, roll:r, class:c, pass:p}); save(); alert("রেজিস্ট্রেশন সফল!"); showSection('login');
+    }
+
+    function handleLogin() {
+        const r = document.getElementById('lr').value, p = document.getElementById('lp').value, c = document.getElementById('lc').value;
+        const u = db.u.find(x => x.roll === r && x.pass === p && x.class === c);
+        if(u) { currentUser = u; showSection('home'); } else alert("রোল, পাসওয়ার্ড বা শ্রেণী মেলেনি!");
+    }
+
+    function logout() { location.reload(); }
+</script>
+
+</body>
+</html>
